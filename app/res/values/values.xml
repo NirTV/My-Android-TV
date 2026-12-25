@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">NirTV</string>
+  <string name="service_name">כפתור הכניסה בשלט</string>
+  <string name="service_desc">הופך כפתור אחד בשלט לכפתור שמחליף כניסה בטלוויזיה. השירות קורא רק לחיצות על השלט ולא את תוכן המסך.</string>
+  <style name="Home" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@drawable/bg</item>
+    <item name="android:colorAccent">#E8EAED</item>
+    <item name="android:alertDialogTheme">@style/Menu</item>
+  </style>
+  <style name="Menu" parent="@android:style/Theme.Material.Dialog.Alert">
+    <item name="android:windowBackground">@drawable/menu</item>
+    <item name="android:fontFamily">@font/google_sans_regular</item>
+    <item name="android:colorAccent">#E8EAED</item>
+    <item name="android:colorControlHighlight">#33FFFFFF</item>
+  </style>
+</resources>
