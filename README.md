@@ -2,7 +2,7 @@
 
 A light home screen for Android TV boxes and TVs. No ads, no accounts, no tracking.
 
-> **First beta.** It was tried on very few devices. The interface is in Hebrew for now.
+> **First beta.** It was tested only in simulation, not yet on a real device. The interface is in Hebrew for now.
 
 - Shows your own apps, and fits itself to what is installed on the device.
 - Can turn off the original home screen and parts you don't need, and can turn them back on.
@@ -56,7 +56,7 @@ NirTV is free software under the GNU General Public License, version 3 or later;
 
 מסך בית קל לסטרימרים ולטלוויזיות Android. בלי פרסומות, בלי חשבון ובלי מעקב.
 
-**גרסת בטא ראשונה**, שנוסתה על מעט מאוד מכשירים.
+**גרסת בטא ראשונה**, שנבדקה רק בסימולציה ועוד לא על מכשיר אמיתי.
 
 ## התקנה
 
