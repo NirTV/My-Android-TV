@@ -7,10 +7,12 @@ The app's own code is under GPL-3.0-or-later. These parts keep their own terms.
 - **CleanYourTV**, https://github.com/Gathin23/cleanyourtv: the lists of removable parts are based on its device lists. MIT, text below.
 - **Google Sans**, https://github.com/googlefonts/googlesans: Copyright 2025 The Google Sans Project Authors. SIL Open Font License 1.1, in `GoogleSans-OFL.txt`.
 - **Material Icons** by Google, https://github.com/google/material-design-icons: Apache License 2.0, in `Apache-2.0.txt`.
+- **QR Code generator library**, https://github.com/nayuki/QR-Code-generator: Copyright (c) Project Nayuki. MIT; the notice is in the source files.
 
 ## Protocol notes
 
 - **mqtt-hisensetv**, https://github.com/Krazy998/mqtt-hisensetv: Copyright (c) 2019 Krazy998, MIT.
+- **androidtvremote2**, https://github.com/tronikos/androidtvremote2: the phone remote follows its protocol. Apache License 2.0, in `Apache-2.0.txt`.
 
 ## Data shown when a widget is on
 

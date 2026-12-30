@@ -130,7 +130,6 @@ final class Usage {
             parts.put(item.app, item.name);
         }
         parts.put("io.github.nirtv.home", "מסך הבית שלך");
-        parts.put("io.github.nirtv.remote", "השלט בנייד");
         for (String home : OriginalHome.KNOWN) {
             parts.put(home, "המסך של Google");
         }

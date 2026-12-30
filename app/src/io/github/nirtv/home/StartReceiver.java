@@ -10,6 +10,7 @@ public final class StartReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             HomeWatch.started(context);
+            PhoneService.startIfOn(context);
         }
     }
 }

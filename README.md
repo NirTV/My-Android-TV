@@ -2,12 +2,13 @@
 
 A light home screen for Android TV boxes and TVs. No ads, no accounts, no tracking.
 
-> **Beta.** It was tested in simulation on Android 8 to 14, and on one real device with Android TV 14 so far. The interface is in Hebrew for now.
+> **Beta.** It is tested in simulation on Android 8 to 14. Beta 2 worked on one real device with Android TV 14; the phone remote, new in beta 3, was not yet tried on a real device. The interface is in Hebrew for now.
 
 - Shows your own apps, and fits itself to what is installed on the device.
 - Can turn off the original home screen and parts you don't need, and can turn them back on.
 - Can show weather, series and films. Each is off until you turn it on.
 - A light mode for devices with little memory.
+- A remote on your phone, without installing an app. Off until you turn it on.
 
 ## Install
 
@@ -29,6 +30,15 @@ On many devices the Home button keeps opening the original home screen until tha
 NirTV does not ask for accessibility access, and does not read messages or notifications.
 
 USB debugging also lets other devices on your network ask to connect. Android shows a question each time: refuse what you don't recognise. You can turn USB debugging off, and then these extra features stop.
+
+## Phone remote
+
+1. On the TV, press the phone icon on the home screen and turn the remote on.
+2. With the phone on the same Wi-Fi, scan the code with its camera and open the link.
+3. Once, type on the phone the six characters that the TV shows.
+4. On an iPhone, the page explains how to keep it as an icon.
+
+Whoever scans the code can control the TV. Turning the remote off disconnects all phones. While it is on, the device stays reachable in sleep and uses slightly more power. The phone talks to the TV only inside your home network, but without encryption, so don't type passwords with it on a network you share with people you don't trust.
 
 ## Privacy
 
@@ -60,7 +70,7 @@ NirTV is free software under the GNU General Public License, version 3 or later;
 
 מסך בית קל לסטרימרים ולטלוויזיות Android. בלי פרסומות, בלי חשבון ובלי מעקב.
 
-**גרסת בטא**, שנבדקה בהדמיה, ועד עכשיו על מכשיר אמיתי אחד עם Android TV 14.
+**גרסת בטא**, שנבדקת בהדמיה. בטא 2 עבדה על מכשיר אמיתי אחד עם Android TV 14. השלט בנייד, החדש בבטא 3, עוד לא נוסה על מכשיר אמיתי.
 
 ## התקנה
 
@@ -70,6 +80,15 @@ NirTV is free software under the GNU General Public License, version 3 or later;
 2. פותחים את Downloader, מקלידים את הכתובת ולוחצים Go: <span dir="ltr">`github.com/NirTV/My-Android-TV/releases/latest/download/NirTV.apk`</span>
 3. Android מבקש אישור להתקין דרך Downloader. מאשרים, חוזרים אחורה ולוחצים "התקנה".
 4. פותחים את האפליקציה וממשיכים לפי ההוראות על המסך.
+
+## שלט בנייד
+
+1. בטלוויזיה לוחצים על סמל הטלפון במסך הבית ומדליקים את השלט.
+2. כשהטלפון מחובר לאותה רשת Wi-Fi, סורקים את הקוד עם המצלמה ופותחים את הקישור.
+3. פעם אחת מקלידים בטלפון את ששת התווים שמופיעים בטלוויזיה.
+4. באייפון הדף מסביר איך לשמור אותו כסמל.
+
+מי שסורק את הקוד יכול לשלוט בטלוויזיה. כיבוי השלט מנתק את כל הטלפונים. כשהוא דלוק, המכשיר נשאר זמין גם במצב שינה וצורך מעט יותר חשמל. הטלפון מדבר עם הטלוויזיה רק בתוך הרשת הביתית, אבל בלי הצפנה, ולכן לא מקלידים דרכו סיסמאות ברשת שמשותפת עם אנשים שלא סומכים עליהם.
 
 ## פרטיות
 

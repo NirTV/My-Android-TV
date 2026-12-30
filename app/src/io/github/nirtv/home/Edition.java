@@ -15,9 +15,6 @@ final class Edition {
     /** The newest release. It is public, so the app sends no key and says nothing about the device. */
     static String releases = "https://github.com/NirTV/My-Android-TV/releases/latest/download/";
 
-    /** Whether the icon of the phone remote shows before that app is installed. */
-    static final boolean PHONE_ALWAYS = false;
-
     /** Apps that are chosen in advance to run only when opened: none, the person chooses. */
     static List<String> onDemand() {
         return Collections.emptyList();

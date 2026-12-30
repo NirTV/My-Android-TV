@@ -39,7 +39,6 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
     private static final int PORTS_OFTEN_MS = 10000;
     private static final int PORTS_SELDOM_MS = 60000;
     private static final int SOFT = 0xFFC4CAD6;
-    private static final String PHONE_REMOTE = "io.github.nirtv.remote";
 
     private Apps apps;
     private Wallpaper wallpaper;
@@ -92,8 +91,6 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
     };
     private long touchedAt;
     private boolean light;
-    /** Whether there is a remote for the phone to open or to tell about. */
-    private boolean phone;
     private boolean stale = true;
     private boolean resumed;
     /** Whether the person sees the home screen now. */
@@ -131,7 +128,6 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
             return;
         }
         light = Light.isOn(this);
-        phone = Edition.PHONE_ALWAYS || hasPhoneRemote();
         Setup.watch(this);
         apps = new Apps(this);
         FrameLayout screen = new FrameLayout(this);
@@ -150,7 +146,7 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
         phoneButton = Ui.iconButton(this, R.drawable.phone, "שלט בטלפון", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openPhoneRemote();
+                startActivity(new Intent(HomeActivity.this, PhoneActivity.class));
             }
         });
         statsButton = Ui.iconButton(this, R.drawable.stats, "סטטיסטיקה", new View.OnClickListener() {
@@ -285,8 +281,8 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
     @Override
     protected void onResume() {
         super.onResume();
-        if (light != Light.isOn(this) || !Edition.PHONE_ALWAYS && phone != hasPhoneRemote()) {
-            // The other look, chosen in the settings, or another icon.
+        if (light != Light.isOn(this)) {
+            // The other look, chosen in the settings.
             recreate();
         } else if (Setup.isDue(this)) {
             startActivity(new Intent(this, SetupActivity.class));
@@ -492,9 +488,6 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
         if (light) {
             icons.remove(widgetsButton);
         }
-        if (!phone) {
-            icons.remove(phoneButton);
-        }
         return icons.toArray(new View[0]);
     }
 
@@ -550,22 +543,6 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
         ports.forget();
         stale = true;
         open(new Intent(this, AppsActivity.class), null);
-    }
-
-    private boolean hasPhoneRemote() {
-        // Intent.resolveActivity() would not look whether a named activity is there.
-        return getPackageManager().resolveActivity(
-                new Intent().setClassName(PHONE_REMOTE, PHONE_REMOTE + ".PairActivity"), 0) != null;
-    }
-
-    /** Opens the window with the code that brings the remote to the phone's screen. */
-    private void openPhoneRemote() {
-        try {
-            startActivity(new Intent().setClassName(PHONE_REMOTE, PHONE_REMOTE + ".PairActivity")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "השלט בטלפון לא מותקן", Toast.LENGTH_LONG).show();
-        }
     }
 
     private void open(Intent intent, Bundle animation) {

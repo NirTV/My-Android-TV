@@ -17,7 +17,7 @@ mkdir -p "$out/classes" "$out/gen" dist
 aapt package -f -m -J "$out/gen" -M app/AndroidManifest.xml -S app/res -I "$api"
 javac -Xlint:-options --release 8 -cp "$api" -d "$out/classes" -encoding UTF-8 app/src/io/github/nirtv/home/*.java "$out"/gen/io/github/nirtv/home/R.java
 dalvik-exchange --dex --min-sdk-version=26 --output="$out/classes.dex" "$out/classes"
-aapt package -f -M app/AndroidManifest.xml -S app/res -I "$api" -0 arsc -F "$out/raw.apk"
+aapt package -f -M app/AndroidManifest.xml -S app/res -A app/assets -I "$api" -0 arsc -F "$out/raw.apk"
 (cd "$out" && aapt add raw.apk classes.dex >/dev/null)
 zipalign -f -p 4 "$out/raw.apk" "$out/aligned.apk"
 apksigner sign --ks "$NIRTV_KEYSTORE" --ks-pass env:NIRTV_KEYSTORE_PASSWORD --ks-key-alias nirtv --min-sdk-version 26 --out dist/NirTV.apk "$out/aligned.apk"

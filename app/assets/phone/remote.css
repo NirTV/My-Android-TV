@@ -1,0 +1,161 @@
+@font-face { font-family: "Google Sans"; src: url(regular.ttf); font-weight: 400; font-display: swap }
+@font-face { font-family: "Google Sans"; src: url(medium.ttf); font-weight: 500; font-display: swap }
+:root {
+  --void: #070a18;
+  --glass: rgb(22 32 60 / .62);
+  --edge: rgb(191 217 255 / .16);
+  --light: #8db9ff;
+  --text: #e6edf8;
+  --dim: #9dadc8;
+}
+
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+[hidden] { display: none !important }
+
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none }
+
+body {
+  background: var(--void) url(space.webp) 30% 0 / auto 175%;
+  color: var(--text);
+  font: 400 1rem/1.4 "Google Sans", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button {
+  font: inherit; color: inherit; border: 0; background: none; padding: 0;
+  touch-action: manipulation; cursor: pointer;
+}
+button:focus-visible, input:focus-visible { outline: 2px solid var(--light); outline-offset: 3px }
+
+svg {
+  width: 26px; height: 26px; display: block;
+  fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+#remote {
+  height: 100dvh; max-width: 460px; margin: auto;
+  padding: calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 12px);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+}
+
+header { display: flex; align-items: center; gap: 10px }
+header p { flex: 1; text-align: center; font-size: .9rem; color: var(--dim); min-height: 2.8em; display: grid; place-items: center }
+header p.problem { color: var(--text) }
+header button {
+  width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* The planet from the TV's home screen, as something to steer with. */
+#pad {
+  --x: 0; --y: -1; --glow: .55;
+  position: relative; align-self: center; flex: none;
+  width: min(80vw, 43dvh, 350px); aspect-ratio: 1; border-radius: 50%;
+  touch-action: none; cursor: pointer;
+  background: radial-gradient(circle at 50% 42%, #101a38 0, #090f24 58%, #04070f 100%);
+  box-shadow: 0 0 0 1px rgb(141 185 255 / .22), 0 26px 60px rgb(0 0 0 / .5);
+}
+#light {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  opacity: var(--glow); transition: opacity .35s, box-shadow .2s;
+  background: radial-gradient(circle at calc(50% - var(--x) * 14%) calc(50% - var(--y) * 14%),
+    transparent 56%, rgb(63 116 216 / .28) 67%, rgb(96 152 240 / .6) 75%, var(--light) 80%);
+  box-shadow: calc(var(--x) * 12px) calc(var(--y) * 12px) 46px -6px rgb(74 132 224 / .75);
+}
+#pad.pressed { --glow: 1 }
+#pad.center #light {
+  background: radial-gradient(circle, transparent 28%, rgb(63 116 216 / .3) 48%, rgb(96 152 240 / .6) 65%, var(--light) 71%);
+  box-shadow: 0 0 46px -4px rgb(74 132 224 / .75);
+}
+#pad button { position: absolute; pointer-events: none; display: grid; place-items: center; width: 26%; height: 26%; color: var(--dim); border-radius: 50% }
+#pad [data-pad=up] { top: 3%; left: 37% }
+#pad [data-pad=down] { bottom: 3%; left: 37%; rotate: 180deg }
+#pad [data-pad=left] { left: 3%; top: 37%; rotate: -90deg }
+#pad [data-pad=right] { right: 3%; top: 37%; rotate: 90deg }
+#pad [data-pad=ok] {
+  inset: 31%; width: auto; height: auto;
+  font-weight: 500; font-size: 1.15rem; color: var(--text);
+  background: rgb(141 185 255 / .06); box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.row { display: flex; gap: 10px }
+.row button {
+  flex: 1; height: 66px; border-radius: 22px; display: grid; place-content: center; justify-items: center; gap: 2px;
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge);
+}
+.row span { font-size: .82rem; line-height: 1.2; color: var(--dim) }
+
+#volume { display: flex; height: 58px; border-radius: 29px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge) }
+#volume button { flex: 1; display: grid; place-items: center; border-radius: 29px }
+#volume [data-key=mute] { flex: .7; color: var(--dim) }
+
+header button, .row button, #volume button { transition: background-color .25s }
+header button.pressed, .row button.pressed, #volume button.pressed { background-color: rgb(74 132 224 / .5); transition: none }
+
+#apps {
+  display: flex; gap: 6px; margin: 0 -20px; padding: 2px 16px; min-height: 92px; flex: none;
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+#apps::-webkit-scrollbar { display: none }
+#apps button { flex: none; width: 76px; display: grid; justify-items: center; align-content: start; gap: 6px; touch-action: pan-x }
+#apps img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; background: #16203c; pointer-events: none }
+#apps span { max-width: 100%; font-size: .78rem; line-height: 1.25; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#apps button.pressed img { box-shadow: 0 0 0 2px var(--light), 0 0 22px #4a84e0 }
+
+#typing {
+  position: fixed; inset: 0; padding: calc(env(safe-area-inset-top) + 20px) 20px 0;
+  background: var(--void); display: flex; flex-direction: column; gap: 12px;
+}
+#typing h2 { font-size: 1.35rem; font-weight: 500; line-height: 1.25 }
+#hint { color: var(--dim) }
+#hint:empty { display: none }
+#text {
+  width: 100%; height: 56px; padding: 0 18px; border: 0; border-radius: 18px;
+  font: 400 1.2rem "Google Sans", sans-serif; color: var(--text); background: #16203c; box-shadow: inset 0 0 0 1px var(--edge);
+  -webkit-user-select: text; user-select: text; -webkit-appearance: none;
+}
+#typing div { display: flex; gap: 10px }
+#send, #done { height: 54px; border-radius: 18px }
+#send { flex: 1; font-weight: 500; color: var(--void); background: var(--light) }
+#send:disabled { opacity: .4 }
+#done { padding: 0 20px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge) }
+
+/* Screens for one thing: keeping the icon, connecting to the TV. */
+.page {
+  position: fixed; inset: 0; overflow-y: auto; background: var(--void);
+  padding: calc(env(safe-area-inset-top) + 28px) 28px calc(env(safe-area-inset-bottom) + 24px);
+  display: flex; flex-direction: column; justify-content: center; justify-content: safe center; gap: 16px;
+}
+.page h1 { font-size: 1.6rem; font-weight: 500; line-height: 1.25 }
+.page p { color: var(--dim); font-size: 1.05rem }
+.page > img { width: 72px; height: 72px; border-radius: 17px }
+.page ol { padding: 0 1.4em 0 0; display: grid; gap: 12px; font-size: 1.05rem }
+.page li::marker { color: var(--light); font-weight: 500 }
+.page li svg { display: inline-block; vertical-align: -5px; width: 22px; height: 22px; color: var(--light) }
+.main { height: 56px; border-radius: 18px; font-weight: 500; color: var(--void); background: var(--light) }
+.main:disabled { opacity: .4 }
+.quiet { min-height: 48px; color: var(--dim) }
+#enter { display: grid; gap: 12px }
+#code {
+  width: 100%; height: 64px; border: 0; border-radius: 18px; text-align: center; letter-spacing: .3em; text-indent: .3em;
+  font: 500 1.7rem "Google Sans", sans-serif; color: var(--text); background: #16203c; box-shadow: inset 0 0 0 1px var(--edge);
+  -webkit-user-select: text; user-select: text; -webkit-appearance: none;
+}
+#wrong { color: var(--text) }
+#wrong:empty { display: none }
+
+@media (max-height: 640px) {
+  .row button { height: 54px }
+  .row span { display: none }
+  #volume { height: 50px }
+  #remote { gap: 8px }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #remote { max-width: 780px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: repeat(4, auto); column-gap: 32px; align-content: space-between }
+  #pad { grid-row: 1 / 5; grid-column: 1; width: min(76dvh, 42vw); align-self: center }
+  header, .row, #volume, #apps { grid-column: 2; min-width: 0 }
+  #apps { margin: 0; min-height: 84px }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

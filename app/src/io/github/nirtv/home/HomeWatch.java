@@ -93,6 +93,7 @@ final class HomeWatch {
         if (OriginalHome.isVisited(context)) {
             OriginalHome.setVisited(context, false);
         }
+        PhoneService.startIfOn(context);
         HANDLER.removeCallbacks(settled);
         HANDLER.postDelayed(settled, SETTLED_MS);
     }
