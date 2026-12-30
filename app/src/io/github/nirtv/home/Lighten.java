@@ -149,13 +149,11 @@ final class Lighten {
     /** Those that are installed, and are on or off as asked. */
     static List<Item> items(Context context, boolean on) {
         List<String> memo = memo(context, MEMO);
-        // On some boxes the TV+ button is only known by the app that it opens.
-        String button = ButtonService.prefs(context).getString("app", "");
         List<Item> found = new ArrayList<>();
         for (Item item : all()) {
             try {
                 boolean enabled = context.getPackageManager().getApplicationInfo(item.app, 0).enabled;
-                if (on ? enabled && !item.app.equals(button) : !enabled && memo.contains(item.app)) {
+                if (on ? enabled : !enabled && memo.contains(item.app)) {
                     found.add(item);
                 }
             } catch (PackageManager.NameNotFoundException e) {

@@ -11,6 +11,7 @@ public final class HomeApp extends Application implements Application.ActivityLi
     public void onCreate() {
         super.onCreate();
         CrashGuard.watch(this);
+        HomeWatch.start(this);
         registerActivityLifecycleCallbacks(this);
         speakHebrew();
     }

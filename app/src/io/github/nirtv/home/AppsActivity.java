@@ -25,14 +25,10 @@ public final class AppsActivity extends Activity {
     private static final int GREEN = 0xFF2FA866;
     private static final int GRAY = 0xFF6B7280;
 
-    /** Stands for words that depend on the state of the button. */
-    private static final String HOME_BUTTON = "home button";
-
     private LinearLayout side;
     private LinearLayout list;
     /** The group that rows are being added to. */
     private LinearLayout group;
-    private View homeRow;
     private LinearLayout lightRow;
     /** Its tag is what to say about it. */
     private LinearLayout updateRow;
@@ -86,12 +82,6 @@ public final class AppsActivity extends Activity {
             }
         });
 
-        group("השלט");
-        row(R.drawable.input, PURPLE, "הכפתור " + Box.button(), null,
-                "כאן מחברים את הכפתור " + Box.button() + " לטלוויזיה, או בוחרים כפתור אחר בשלט, כדי לעבור בין הכניסות.",
-                new Intent(this, ButtonActivity.class));
-        homeRow = row(R.drawable.home, INDIGO, "כפתור הבית", null, HOME_BUTTON, null);
-
         group("הסטרימר");
         row(R.drawable.stats, GREEN, "הקלה על הסטרימר", null,
                 "מכבים אפליקציות שלא צריך, ובוחרים אילו לא יעלו לבד.", new Intent(this, LightenActivity.class));
@@ -101,17 +91,18 @@ public final class AppsActivity extends Activity {
         boolean leftOn = OriginalHome.isLeftOn(this);
         if (OriginalHome.find(this) == null) {
             row(R.drawable.google_home, GRAY, "מסך הבית המקורי", "דלוק",
-                    "עוד לא נבדק אם אפשר לכבות את המסך המקורי בדגם הזה. כפתור הבית פותח תמיד את המסך שלך.",
+                    "עוד לא נבדק אם אפשר לכבות את המסך המקורי בדגם הזה, ולכן כפתור הבית עלול לפתוח אותו.",
                     new Intent(this, OriginalActivity.class));
         } else {
             row(R.drawable.google_home, GRAY, "מסך הבית של Google",
                     leftOn ? "עדיין דלוק" : OriginalHome.isOff(this) ? "כבוי" : "דלוק",
                     leftOn ? "לחץ OK כדי לכבות אותו, או לראות מה מונע את הכיבוי."
-                    : "אפשר להדליק אותו כשצריך. כפתור הבית תמיד מחזיר למסך שלך, ואחרי כיבוי הסטרימר הוא נכבה שוב.",
+                    : OriginalHome.isOff(this) ? "אפשר להדליק אותו כשצריך. הוא נכבה שוב אחרי שחוזרים ל-NirTV."
+                    : "כשהוא דלוק, כפתור הבית עלול לפתוח אותו. אפשר לכבות אותו כאן.",
                     new Intent(this, OriginalActivity.class));
         }
         row(R.drawable.setup, BLUE, "הגדרת המכשיר", null,
-                "עוברים שוב על השלבים שמתאימים את המסך למכשיר: הגישה, כפתור הבית וההקלה. מה שכבר מוכן נשאר.",
+                "עוברים שוב על השלבים שמתאימים את המסך למכשיר: הגישה, מסך הבית וההקלה. מה שכבר מוכן נשאר.",
                 new Intent(this, SetupActivity.class).putExtra(SetupActivity.EXTRA_ASKED, true));
         row(R.drawable.restore, PINK, "החזרה למצב המקורי", null,
                 "מדליקים שוב את כל מה שכובה, גם את מסך הבית המקורי. חובה לפני שמסירים את האפליקציה הזאת.",
@@ -185,22 +176,14 @@ public final class AppsActivity extends Activity {
             public void onFocusChange(View view, boolean focused) {
                 if (focused) {
                     explain(picture, color, label);
-                    if (detail.equals(HOME_BUTTON)) {
-                        showHomeButton();
-                    } else {
-                        say(view.getTag() == null ? detail : (String) view.getTag());
-                    }
+                    say(view.getTag() == null ? detail : (String) view.getTag());
                 }
             }
         });
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (opens == null) {
-                    reconnect();
-                } else {
-                    startActivity(opens);
-                }
+                startActivity(opens);
             }
         });
         group.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48)));
@@ -231,32 +214,4 @@ public final class AppsActivity extends Activity {
         ((TextView) side.getChildAt(side.getChildCount() - 1)).setText(words);
     }
 
-    private void showHomeButton() {
-        boolean on = ButtonService.isRunning();
-        String state = !on ? "כפתור הבית לא מחובר, ולכן הוא עלול לפתוח את המסך של Google. לחץ OK כדי לחבר אותו."
-                : OriginalHome.chosen(this) ? "בגלל תקלה במסך שלך, כפתור הבית פותח את המסך של Google עד שתכבה את הסטרימר."
-                : "כפתור הבית פותח את המסך שלך מכל חלון. אם זה לא קורה, לחץ OK כדי לחבר אותו מחדש, ונסה שוב.";
-        // For finding out from a photo what happens on the box.
-        String key = ButtonService.homeCode == 0 ? "עוד לא נקלט" : "נקלט, " + ButtonService.homeCode;
-        String window = ButtonService.originalWindow;
-        say((on ? "מחובר" : "לא מחובר") + "\n" + state + "\n\nהכפתור: " + key + "\nהמסך של Google: "
-                + (window.isEmpty() ? "לא נפתח" : "נפתח, " + window.substring(window.lastIndexOf('.') + 1)));
-    }
-
-    private void reconnect() {
-        say("רק רגע, מחבר");
-        TvLink.get(this).reconnectButtons(new TvLink.Callback() {
-            @Override
-            public void done(String error) {
-                if (isDestroyed() || !homeRow.isFocused()) {
-                    return;
-                }
-                if (error == null) {
-                    showHomeButton();
-                } else {
-                    say("החיבור לא הצליח\n" + error);
-                }
-            }
-        });
-    }
 }

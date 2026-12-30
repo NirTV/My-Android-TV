@@ -159,7 +159,7 @@ final class OriginalHome {
     }
 
     static boolean isKept(Context context) {
-        return prefs(context).getBoolean("keep", false);
+        return prefs(context).getBoolean("keep", true);
     }
 
     static void turnOff(final Context context, final TvLink.Callback callback) {

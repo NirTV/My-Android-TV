@@ -12,7 +12,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.List;
 
-/** The TV's inputs, chosen on this box's own screen. Opened by the remote's TV+ button. */
+/** The TV's inputs, chosen on this box's own screen. */
 public final class InputsActivity extends Activity implements TvInputs.Callback {
     /** Opened only to pair with the TV, and not as what the remote's button does. */
     static final String EXTRA_PAIR = "pair";
@@ -157,7 +157,7 @@ public final class InputsActivity extends Activity implements TvInputs.Callback 
             return;
         }
         say("עובר אל " + input.name, "כפתור הבית בשלט מחזיר לסטרימר.");
-        ButtonService.inputMoved();
+        HomeWatch.inputMoved();
         tv.change(input.id, new TvInputs.Callback() {
             @Override
             public void ready() {

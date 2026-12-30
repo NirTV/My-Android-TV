@@ -83,7 +83,7 @@ final class TvLink {
         worker.execute(new Runnable() {
             @Override
             public void run() {
-                CecDevices found = new CecDevices(System.currentTimeMillis(), System.currentTimeMillis() - ButtonService.sinceWaking());
+                CecDevices found = new CecDevices(System.currentTimeMillis(), System.currentTimeMillis() - HomeWatch.sinceWaking());
                 try (AdbClient dump = new AdbClient()) {
                     dump.connect("127.0.0.1", ADB_PORT, key(), 0);
                     dump.open("dumpsys hdmi_control; echo; echo " + END);
@@ -134,11 +134,6 @@ final class TvLink {
     /** Turns the home screen that the box came with on, to stay on. */
     void giveOriginalBack(Callback callback) {
         send("home back " + OriginalHome.find(context), 0, callback);
-    }
-
-    /** Has the system start the service that sees the remote's buttons again. */
-    void reconnectButtons(Callback callback) {
-        send("service", 0, callback);
     }
 
     /** Turns apps from the list in {@link Lighten} off, or on again. */
@@ -230,9 +225,8 @@ final class TvLink {
         send("hello", ask ? APPROVAL_MS : 0, callback);
     }
 
-    /** Turns on the service that sees the Home button, and makes this app the home screen without opening it. */
+    /** Makes this app the home screen without opening it. */
     void takeHome(Callback callback) {
-        send("service", 0, null);
         send("home default", 0, null);
         send("trust", 0, callback);
     }
@@ -337,7 +331,7 @@ final class TvLink {
 
     private static String describe(Exception e) {
         if (e instanceof AdbClient.NotApprovedException) {
-            return "החיבור לא אושר. לחץ על גלגל השיניים במסך הבית, ובחר הכפתור " + Box.button() + " בשלט.";
+            return "החיבור לא אושר. לחץ על גלגל השיניים במסך הבית, ובחר ״הגדרת המכשיר״.";
         }
         if (e instanceof java.net.ConnectException) {
             return "ניפוי באגים (ADB) כבוי. הפעל אותו באפשרויות למפתחים.";

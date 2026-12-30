@@ -24,6 +24,10 @@ Without Downloader: copy the APK from [Releases](../../releases) to a USB stick 
 
 The basic home screen needs no special permission. For the Home button, turning off the original home screen and lightening, setup asks you to turn on USB debugging and approve the app once. The app uses it only on the device itself. Some makers block this; then you still get the home screen.
 
+On many devices the Home button keeps opening the original home screen until that one is turned off. The last step of setup offers this. If you leave it on, open NirTV from the list of apps.
+
+NirTV does not ask for accessibility access, and does not read messages or notifications.
+
 USB debugging also lets other devices on your network ask to connect. Android shows a question each time: refuse what you don't recognise. You can turn USB debugging off, and then these extra features stop.
 
 ## Privacy
@@ -70,6 +74,10 @@ NirTV is free software under the GNU General Public License, version 3 or later;
 ## פרטיות
 
 אין לנו שרת, ושום מידע על השימוש לא נאסף. האפליקציה יוצאת לאינטרנט רק כדי לבדוק ב-GitHub אם יש גרסה חדשה, ובשביל ווידג'טים שהפעלתם. השירותים האלה רואים את כתובת ה-IP ואת מה שביקשתם, למשל העיר שבחרתם.
+
+## כפתור הבית
+
+בהרבה מכשירים כפתור הבית ממשיך לפתוח את מסך הבית המקורי עד שמכבים אותו. השלב האחרון בהגדרה מציע את זה. אם משאירים אותו דלוק, פותחים את NirTV מרשימת האפליקציות.
 
 ## ביטול
 

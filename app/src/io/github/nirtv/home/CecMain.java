@@ -107,15 +107,12 @@ public final class CecMain {
             case "restore":
                 shell(Lighten.removal(command[0].equals("remove"), command[1]));
                 break;
-            case "service":
-                shell(ButtonService.RECONNECT);
-                break;
             case "awake":
                 keepAwake(service("power", "android.os.IPowerManager"), command[1]);
                 break;
             case "trust":
                 // Android forgets an approval that was not used for a week, such as after a holiday, and then the
-                // Google home, the turned-off apps and the remote's keys would wait for a computer or a "yes".
+                // Google home, and the turned-off apps would wait for a computer or a "yes".
                 shell("settings put global adb_allowed_connection_time 0");
                 break;
             case "reboot":
@@ -137,6 +134,7 @@ public final class CecMain {
             Thread.sleep(6000);
             playing = OnDemand.playing(output("dumpsys", "media_session"));
         }
+        playing.addAll(InUse.read(output("dumpsys", "power"), output("dumpsys", "activity", "activities")));
         String script = OnDemand.script(apps, playing);
         if (script != null) {
             shell(script);

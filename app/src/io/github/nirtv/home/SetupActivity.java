@@ -27,9 +27,9 @@ public final class SetupActivity extends Activity {
     private static final int LOOK_MS = 1000;
     /** How long the device may take to let the app in after debugging was turned on. */
     private static final long OPENS_MS = 10000;
-    private static final long SERVICE_MS = 12000;
+    private static final long HOME_MS = 5000;
     private static final long RESTART_MS = 45000;
-    private static final String[] STAGES = {"גישה למכשיר", "כפתור הבית", "הקלה על המכשיר", "הפעלה מחדש ובדיקה",
+    private static final String[] STAGES = {"גישה למכשיר", "מסך הבית", "הקלה על המכשיר", "הפעלה מחדש ובדיקה",
             "מסך הבית המקורי"};
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -105,13 +105,6 @@ public final class SetupActivity extends Activity {
             return;
         }
         switch (now) {
-            case INTRO:
-                // A computer is doing all this at the moment.
-                if (!getIntent().getBooleanExtra(EXTRA_ASKED, false) && ButtonService.isTurnedOn(this)) {
-                    Setup.go(this, Setup.Step.DONE);
-                    finish();
-                }
-                break;
             case DEVELOPER:
                 if (isSet(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) || isSet(Settings.Global.ADB_ENABLED)) {
                     go(Setup.Step.DEBUGGING);
@@ -190,11 +183,11 @@ public final class SetupActivity extends Activity {
                 approve();
                 break;
             case HOME:
-                if (ButtonService.isRunning()) {
+                if (HomeWatch.isHome(this)) {
                     go(Setup.Step.LIGHTEN);
                     return;
                 }
-                page("מסך הבית שלנו ייפתח בכפתור הבית", "מכל אפליקציה, וגם כשהמכשיר נדלק.");
+                page("NirTV יהיה מסך הבית", "הוא ייפתח בכפתור הבית וגם כשהמכשיר נדלק.");
                 button("הפעל", new Runnable() {
                     @Override
                     public void run() {
@@ -211,7 +204,8 @@ public final class SetupActivity extends Activity {
                     go(Setup.Step.DONE);
                     return;
                 }
-                page("נפעיל מחדש ונבדוק", "המכשיר ייכבה ויידלק. אחרי זה נשאל כאן אם הכול עובד.");
+                page("נפעיל מחדש ונבדוק", "המכשיר ייכבה ויידלק. אחרי זה נשאל כאן אם הכול עובד."
+                        + (HomeWatch.isHome(this) ? "" : "\n\nאם נפתח מסך הבית המקורי, פתח את NirTV מרשימת האפליקציות."));
                 button("הפעל מחדש", new Runnable() {
                     @Override
                     public void run() {
@@ -228,7 +222,7 @@ public final class SetupActivity extends Activity {
                     go(Setup.Step.DONE);
                     return;
                 }
-                page("כיבוי מסך הבית המקורי", "זה מפנה זיכרון. אפשר להחזיר אותו מההגדרות בכל רגע.\n\n"
+                page("כיבוי מסך הבית המקורי", "זה מפנה זיכרון, וכפתור הבית יפתח את NirTV. אם הוא נשאר דלוק, הכפתור עלול לפתוח אותו. אפשר להחזיר אותו מההגדרות בכל רגע.\n\n"
                         + "לפני שמסירים את האפליקציה חובה לבחור בהגדרות ״החזרה למצב המקורי״. בלי זה המכשיר יישאר בלי מסך בית.");
                 button("כבה", new Runnable() {
                     @Override
@@ -317,36 +311,52 @@ public final class SetupActivity extends Activity {
         TvLink.get(this).takeHome(new TvLink.Callback() {
             @Override
             public void done(String error) {
-                waitForService(error, SystemClock.elapsedRealtime() + SERVICE_MS);
+                waitForHome(error, SystemClock.elapsedRealtime() + HOME_MS);
             }
         });
     }
 
-    private void waitForService(final String error, final long until) {
+    /** The system may keep the button for its own home screen whatever was set. */
+    private void waitForHome(final String error, final long until) {
         if (isDestroyed()) {
             return;
         }
-        if (ButtonService.isRunning()) {
+        if (HomeWatch.isHome(this)) {
             go(Setup.Step.LIGHTEN);
-        } else if (error == null && SystemClock.elapsedRealtime() < until) {
+            return;
+        }
+        if (error == null && SystemClock.elapsedRealtime() < until) {
             handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    waitForService(null, until);
+                    waitForHome(null, until);
                 }
             }, 500);
-        } else {
-            busy = false;
-            page("כפתור הבית לא התחבר", (error == null ? "המכשיר לא הפעיל את השירות שמזהה את הכפתור." : error)
-                    + "\n\nאפשר לנסות שוב, או להמשיך בלעדיו ולבחור את מסך הבית ברשימה של המכשיר.");
+            return;
+        }
+        busy = false;
+        if (error != null) {
+            page("לא הצלחנו להגדיר את מסך הבית", error);
             button("נסה שוב", new Runnable() {
                 @Override
                 public void run() {
                     takeHome();
                 }
             });
-            next("המשך בלעדיו", Setup.Step.LIGHTEN);
+        } else if (canTurnOriginalOff()) {
+            page("כפתור הבית עוד פותח את המסך המקורי", "המכשיר הזה שומר לו את הכפתור. בסוף ההגדרה אפשר לכבות את המסך המקורי, "
+                    + "ואז הכפתור יפתח את NirTV.");
+        } else {
+            page("כפתור הבית עוד פותח את המסך המקורי", "אפשר לנסות לבחור את NirTV ברשימה של המכשיר. "
+                    + "אם גם זה לא משנה, פותחים אותו מרשימת האפליקציות.");
+            button("בחירת מסך הבית", new Runnable() {
+                @Override
+                public void run() {
+                    open(Settings.ACTION_HOME_SETTINGS);
+                }
+            });
         }
+        next("המשך", Setup.Step.LIGHTEN);
     }
 
     private void lighten() {
@@ -508,7 +518,7 @@ public final class SetupActivity extends Activity {
 
     /** Only one that is known to be safe to turn off, and that is on. */
     private boolean canTurnOriginalOff() {
-        return ButtonService.isRunning() && OriginalHome.find(this) != null && !OriginalHome.isOff(this);
+        return OriginalHome.find(this) != null && !OriginalHome.isOff(this);
     }
 
     private void turnOriginalOff() {

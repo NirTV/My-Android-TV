@@ -103,9 +103,6 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
         public void run() {
             CrashGuard.settled(HomeActivity.this);
             TvLink.get(HomeActivity.this).keepApproval();
-            if (inFront && !ButtonService.isRunning() && ButtonService.isTurnedOn(HomeActivity.this)) {
-                TvLink.get(HomeActivity.this).reconnectButtons(null);
-            }
         }
     };
     private final BroadcastReceiver packageChanges = new BroadcastReceiver() {
@@ -296,6 +293,7 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
         }
         resumed = true;
         inFront = true;
+        HomeWatch.homeShown(this);
         greeting.setText(greeting(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)));
         wallpaper.load();
         if (stale) {
@@ -321,7 +319,7 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
 
     /** From when the home screen shows until it is left, and once more when the box has just woken and is still asking around. */
     private void lookAtPorts() {
-        long again = ports.untilMet(ButtonService.sinceWaking());
+        long again = ports.untilMet(HomeWatch.sinceWaking());
         if (again > 0) {
             ports.forget();
             portsRow.show(ports.ports());
@@ -361,7 +359,7 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
     }
 
     private void goTo(HdmiPorts.Port port) {
-        ButtonService.inputMoved();
+        HomeWatch.inputMoved();
         if (port.id == null) {
             TvLink.get(this).openInput("stream " + (port.number << 12), new TvLink.Callback() {
                 @Override
@@ -417,6 +415,7 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        HomeWatch.homePressed(this);
         dock.arrange(false);
         if (dock.requestFocus()) {
             dock.toStart();
@@ -572,6 +571,7 @@ public final class HomeActivity extends Activity implements DockView.Listener, P
     private void open(Intent intent, Bundle animation) {
         try {
             startActivity(intent, animation);
+            HomeWatch.opened(this, intent);
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "לא הצלחתי לפתוח", Toast.LENGTH_LONG).show();
         }

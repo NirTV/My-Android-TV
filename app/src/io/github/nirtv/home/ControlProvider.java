@@ -21,12 +21,6 @@ import java.util.concurrent.TimeUnit;
  */
 public final class ControlProvider extends ContentProvider {
     private static final long WAIT_SECONDS = 10;
-    /**
-     * Sent by a caller that knows that the inputs may be listed on the box's own screen, and sent back
-     * when they are. The arrows then belong to the box, and not to a menu of the TV.
-     */
-    private static final String BOX_MENU = "box_menu";
-
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
         if (getContext().getPackageManager().checkSignatures(Binder.getCallingUid(), Process.myUid())
@@ -34,13 +28,6 @@ public final class ControlProvider extends ContentProvider {
             throw new SecurityException("Not signed with the same key");
         }
         Bundle result = new Bundle();
-        InputWay way = InputWay.saved(getContext());
-        if ("tv_key".equals(method) && String.valueOf(ButtonLogic.KEY_TV_INPUT).equals(arg)
-                && way != null && way.isNetwork() && extras != null && extras.getBoolean(BOX_MENU)
-                && ButtonService.openInputList()) {
-            result.putBoolean(BOX_MENU, true);
-            return result;
-        }
         if ("stay_reachable".equals(method)) {
             // The system checks this name against the caller.
             final String app = getCallingPackage();
@@ -66,16 +53,16 @@ public final class ControlProvider extends ContentProvider {
         if (!allowed(key)) {
             return "Key not allowed: " + key;
         }
-        final InputWay way = key == ButtonLogic.KEY_TV_INPUT ? InputWay.saved(getContext()) : null;
+        final InputWay way = key == HomeWatch.KEY_TV_INPUT ? InputWay.saved(getContext()) : null;
         if (way != null && way.isNetwork()) {
-            return "בחירת הכניסה נפתחת עם הכפתור " + Box.button() + " בשלט של הסטרימר.";
+            return "בחירת הכניסה נמצאת במסך הבית של הסטרימר.";
         }
         if (way != null) {
             // The button logic lives on the main thread.
             new Handler(Looper.getMainLooper()).post(new Runnable() {
                 @Override
                 public void run() {
-                    ButtonService.inputOpened(way);
+                    HomeWatch.inputMoved();
                 }
             });
         }
@@ -110,8 +97,8 @@ public final class ControlProvider extends ContentProvider {
     }
 
     static boolean allowed(int key) {
-        return key == ButtonLogic.KEY_TV_INPUT || key == ButtonLogic.KEY_BACK
-                || key >= ButtonLogic.KEY_UP && key <= ButtonLogic.KEY_CENTER;
+        return key == HomeWatch.KEY_TV_INPUT || key == HomeWatch.KEY_BACK
+                || key >= HomeWatch.KEY_UP && key <= HomeWatch.KEY_CENTER;
     }
 
     @Override

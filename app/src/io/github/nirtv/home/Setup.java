@@ -71,9 +71,8 @@ final class Setup {
         if (prefs.getBoolean("offered", false) || isFinished(context)) {
             return false;
         }
-        boolean isNew = !ButtonService.isTurnedOn(context);
-        prefs.edit().putBoolean("offered", true).putBoolean("finished", !isNew).apply();
-        return isNew;
+        prefs.edit().putBoolean("offered", true).apply();
+        return true;
     }
 
     /** Remembers what is about to go off, before it does. */
@@ -102,6 +101,11 @@ final class Setup {
 
     private static int boot(Context context) {
         return Settings.Global.getInt(context.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+    }
+
+    /** Whether an answer is waited for, or what was on trial is coming back. */
+    static boolean isWatching() {
+        return watching || undoing;
     }
 
     static boolean isUndoing() {

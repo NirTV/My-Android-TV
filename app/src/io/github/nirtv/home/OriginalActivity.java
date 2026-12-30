@@ -145,7 +145,7 @@ public final class OriginalActivity extends Activity {
         if (getIntent().getBooleanExtra(EXTRA_CRASHED, false)) {
             boolean known = OriginalHome.find(this) != null;
             show("מסך הבית נתקל בבעיה", "אפשר לנסות לפתוח אותו שוב, או " + (known
-                    ? "להדליק את מסך הבית של Google עד הכיבוי הבא של הסטרימר." : "לבחור את מסך הבית המקורי."));
+                    ? "להדליק את מסך הבית של Google." : "לבחור את מסך הבית המקורי."));
             button("נסה שוב", new Runnable() {
                 @Override
                 public void run() {
@@ -161,11 +161,11 @@ public final class OriginalActivity extends Activity {
                 openButton("בחירת מסך הבית", new Intent(Settings.ACTION_HOME_SETTINGS));
             }
         } else if (OriginalHome.find(this) == null) {
-            show("מסך הבית המקורי נשאר דלוק", "עוד לא נבדק אם אפשר לכבות אותו בדגם הזה. כפתור הבית פותח תמיד את המסך שלך.");
+            show("מסך הבית המקורי נשאר דלוק", "עוד לא נבדק אם אפשר לכבות אותו בדגם הזה, ולכן כפתור הבית עלול לפתוח אותו. אפשר לבחור את NirTV ברשימה של המכשיר.");
             openButton("בחירת מסך הבית", new Intent(Settings.ACTION_HOME_SETTINGS));
             closeButton();
         } else if (OriginalHome.chosen(this)) {
-            show("מסך הבית של Google דלוק", "הוא ייכבה, והמסך שלך יחזור, כשתלחץ על חזרה או כשתכבה את הסטרימר.");
+            show("מסך הבית של Google דלוק", "כדי שהמסך שלך יחזור, לחץ על הכפתור כאן.");
             button("חזרה למסך הבית שלי", new Runnable() {
                 @Override
                 public void run() {
@@ -178,8 +178,8 @@ public final class OriginalActivity extends Activity {
             String networks = OriginalHome.wifiNetworks(this);
             boolean wifi = !networks.isEmpty() && !OriginalHome.isVisited(this);
             show("מסך הבית של Google " + (wifi ? "עדיין דלוק" : "דלוק"), !wifi
-                    ? OriginalHome.isKept(this) ? "הוא תופס זיכרון גם כשלא משתמשים בו. אפשר לכבות אותו עם המתג. כפתור הבית פותח תמיד את המסך שלך."
-                    : "הוא ייכבה כשתכבה את הסטרימר, או עכשיו, עם המתג. כפתור הבית פותח תמיד את המסך שלך."
+                    ? OriginalHome.isKept(this) ? "הוא תופס זיכרון גם כשלא משתמשים בו, וכפתור הבית עלול לפתוח אותו. אפשר לכבות אותו עם המתג."
+                    : "הוא ייכבה לבד אחרי שתחזור למסך שלך, או עכשיו, עם המתג."
                     : "כיבוי שלו היה מוחק רשת Wi-Fi שנשמרה בהתקנה הראשונה, ומנתק את הסטרימר: \u2068" + networks + "\u2069.\n"
                     + "פתח את הגדרות הרשת, בחר בה, ״שכח רשת״, והתחבר אליה שוב עם הסיסמה. כשתחזור לכאן הוא ייכבה לבד.");
             if (wifi) {
@@ -196,7 +196,7 @@ public final class OriginalActivity extends Activity {
             return;
         } else {
             show("מסך הבית של Google כבוי", "הוא לא ייפתח במקום המסך שלך ולא תופס זיכרון.\n"
-                    + "אם תדליק אותו, הוא ייפתח עכשיו. כפתור הבית יחזיר אותך למסך שלך, וכשתכבה את הסטרימר הוא ייכבה שוב.");
+                    + "אם תדליק אותו, הוא ייפתח עכשיו, וכפתור הבית עלול להישאר אצלו. כדי לחזור, פתח את NirTV מרשימת האפליקציות. אחרי זה הוא ייכבה שוב.");
             toggle(false);
             closeButton();
         }
@@ -221,15 +221,12 @@ public final class OriginalActivity extends Activity {
     private void visit() {
         show("רק רגע, פותח אותו", "");
         working = true;
-        ButtonService.setVisiting(true);
         TvLink.get(this).visitOriginal(new TvLink.Callback() {
             @Override
             public void done(String error) {
                 working = false;
                 if (error == null) {
                     OriginalHome.setVisited(OriginalActivity.this, true);
-                } else {
-                    ButtonService.setVisiting(false);
                 }
                 if (isDestroyed()) {
                     return;
@@ -292,9 +289,6 @@ public final class OriginalActivity extends Activity {
                 }
                 if (error == null) {
                     OriginalHome.choose(OriginalActivity.this, mine);
-                    if (mine) {
-                        ButtonService.cameBack();
-                    }
                     finish();
                 } else {
                     failed(mine, error);
@@ -320,7 +314,6 @@ public final class OriginalActivity extends Activity {
                         OriginalHome.choose(OriginalActivity.this, false);
                     } else {
                         OriginalHome.setVisited(OriginalActivity.this, true);
-                        ButtonService.setVisiting(true);
                     }
                     startActivity(original);
                 }

@@ -37,7 +37,7 @@ final class InputWay {
     static String[] commands(int own) {
         String[] all = new String[own >> 12 >= 1 && own >> 12 <= 4 ? 7 : 8];
         int n = 0;
-        all[n++] = "key " + ButtonLogic.KEY_TV_INPUT;
+        all[n++] = "key " + HomeWatch.KEY_TV_INPUT;
         for (int port = 1; port <= 4; port++) {
             if (own >> 12 != port) {
                 all[n++] = "stream " + (port << 12);
@@ -51,12 +51,12 @@ final class InputWay {
 
     /** The way that was seen to work on this TV, or null before that. */
     static InputWay saved(Context context) {
-        SharedPreferences prefs = ButtonService.prefs(context);
+        SharedPreferences prefs = HomeWatch.prefs(context);
         String command = prefs.getString("way", "");
         return command.isEmpty() ? null : new InputWay(command, prefs.getString("result", MENU));
     }
 
     void save(Context context) {
-        ButtonService.prefs(context).edit().putString("way", command).putString("result", result).apply();
+        HomeWatch.prefs(context).edit().putString("way", command).putString("result", result).apply();
     }
 }
