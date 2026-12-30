@@ -15,11 +15,11 @@ A light home screen for Android TV boxes and TVs. No ads, no accounts, no tracki
 You need a device with **Android TV or Google TV, Android 8.0 or later**. It does not run on Samsung, LG, VIDAA, Roku, Apple TV or Fire TV with Vega OS.
 
 1. On the TV, open Google Play and install **Downloader** by AFTVnews.
-2. Open Downloader, enter this address and press Go: `github.com/NirTV/My-Android-TV/releases/latest/download/NirTV.apk`
+2. Open Downloader, enter this address and press Go: `github.com/NirTV/My-Android-TV/raw/main/NirTV.apk`
 3. Android asks for permission to install from Downloader. Allow it, go back and press Install.
 4. Open the app and follow the setup on the screen.
 
-Without Downloader: copy the APK from [Releases](../../releases) to a USB stick and open it with a file manager on the TV.
+Without Downloader: copy [NirTV.apk](https://github.com/NirTV/My-Android-TV/raw/main/NirTV.apk) to a USB stick and open it with a file manager on the TV.
 
 ## What setup asks for
 
@@ -77,7 +77,7 @@ NirTV is free software under the GNU General Public License, version 3 or later;
 צריך מכשיר עם **Android TV או Google TV, מגרסה 8.0 ומעלה**. האפליקציה לא פועלת על Samsung, LG, VIDAA, Roku, Apple TV ו-Fire TV עם Vega OS.
 
 1. בטלוויזיה פותחים את Google Play ומתקינים את **Downloader** של AFTVnews.
-2. פותחים את Downloader, מקלידים את הכתובת ולוחצים Go: <span dir="ltr">`github.com/NirTV/My-Android-TV/releases/latest/download/NirTV.apk`</span>
+2. פותחים את Downloader, מקלידים את הכתובת ולוחצים Go: <span dir="ltr">`github.com/NirTV/My-Android-TV/raw/main/NirTV.apk`</span>
 3. Android מבקש אישור להתקין דרך Downloader. מאשרים, חוזרים אחורה ולוחצים "התקנה".
 4. פותחים את האפליקציה וממשיכים לפי ההוראות על המסך.
 

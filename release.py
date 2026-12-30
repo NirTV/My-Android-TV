@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Writes dist/updates.json for dist/NirTV.apk: release.py <news line> [<news line> ...]
 
-Both files go into the GitHub release, with these names. The app reads the newest full release,
-so one marked as a pre-release is not seen by it.
+Both files go to the top folder of the main branch, with these names: NirTV.apk first, and updates.json at least
+ten minutes later, because GitHub keeps the old files for some minutes. From then on every device offers the update.
+Version 1.0-beta2 (code 2) and older read the same two files from the newest full GitHub release instead.
 """
 import hashlib, json, pathlib, re, subprocess, sys
 

@@ -1,0 +1,16 @@
+{
+ "apps": [
+  {
+   "package": "io.github.nirtv.home",
+   "name": "NirTV",
+   "versionCode": 3,
+   "versionName": "1.0-beta3",
+   "file": "NirTV.apk",
+   "size": 552163,
+   "sha256": "c1c8767db42a4b7591bbc67744ded3c5d6f1bda563fd9f88fda269123cc18b1b",
+   "news": [
+    "שלט בנייד: לוחצים על סמל הטלפון במסך הבית, מדליקים, וסורקים את הקוד עם המצלמה. הוא כבוי עד שמדליקים אותו, והכול נשאר ברשת הביתית."
+   ]
+  }
+ ]
+}

@@ -305,7 +305,7 @@ final class Updates {
             connection.disconnect();
         }
         if (total != update.size || !hex(digest.digest()).equalsIgnoreCase(update.sha256)) {
-            throw new IOException("הקובץ שירד לא תואם לרשימה, ולכן לא הותקן.");
+            throw new IOException("הקובץ שירד לא תואם לרשימה, ולכן לא הותקן. אם גרסה חדשה יצאה ממש עכשיו, נסה שוב בעוד כמה דקות.");
         }
     }
 

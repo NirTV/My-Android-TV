@@ -12,8 +12,8 @@ final class Edition {
     /** Whether the sport widget is there. It waits for a source that may be used by an app for everyone. */
     static final boolean SPORT = false;
 
-    /** The newest release. It is public, so the app sends no key and says nothing about the device. */
-    static String releases = "https://github.com/NirTV/My-Android-TV/releases/latest/download/";
+    /** The newest version, beside the source. It is public, so the app sends no key and says nothing about the device. */
+    static String releases = "https://raw.githubusercontent.com/NirTV/My-Android-TV/main/";
 
     /** Apps that are chosen in advance to run only when opened: none, the person chooses. */
     static List<String> onDemand() {
@@ -37,16 +37,16 @@ final class Edition {
         }
         connection.disconnect();
         if (code == 404) {
-            return null; // No release yet.
+            return null; // Nothing there yet.
         }
-        throw new IOException(code == 403 || code == 429 ? "GitHub לא מאשר כרגע את ההורדה. נסה שוב מאוחר יותר."
+        throw new IOException(code == 403 || code == 429 ? "GitHub עמוס כרגע. נסה שוב בעוד כמה דקות."
                 : "GitHub ענה " + code + ".");
     }
 
     static String describe(Context context, IOException e) {
         return e instanceof java.net.UnknownHostException || e instanceof java.net.SocketException
                 || e instanceof java.net.SocketTimeoutException || e instanceof javax.net.ssl.SSLException
-                ? "אין חיבור ל-GitHub. בדוק שהאינטרנט עובד ונסה שוב." : String.valueOf(e.getMessage());
+                ? "אין חיבור ל-GitHub. בדוק שהאינטרנט עובד, ונסה שוב בעוד כמה דקות." : String.valueOf(e.getMessage());
     }
 
     private Edition() {}
