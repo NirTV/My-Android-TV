@@ -20,14 +20,10 @@ interface PhoneTv {
 
     boolean isOn();
 
-    /** Whether Google's remote service let us in, as far as is known. */
-    boolean isPaired();
+    /** Gets ready for presses, because a phone has opened the remote. */
+    void warm();
 
-    /** Has a code shown on the TV. This and all below return null when it worked, otherwise what to tell the person. */
-    String startPairing();
-
-    String finishPairing(String code);
-
+    /** This and all below return null when it worked, otherwise what to tell the person. */
     String press(String key);
 
     String open(String app);

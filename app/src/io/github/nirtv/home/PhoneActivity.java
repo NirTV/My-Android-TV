@@ -1,12 +1,14 @@
 package io.github.nirtv.home;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
@@ -24,6 +26,9 @@ public final class PhoneActivity extends Activity {
     private TextView words;
     private ImageView code;
     private TextView turn;
+    private TextView approve;
+    /** Whether the device lets us press keys. Null until it is known. */
+    private Boolean approved;
     private String shown;
     private int waited;
     private final Runnable refresh = new Runnable() {
@@ -50,12 +55,22 @@ public final class PhoneActivity extends Activity {
                     PhoneService.turnOff(PhoneActivity.this);
                 } else {
                     PhoneService.turnOn(PhoneActivity.this);
+                    check(true);
                 }
                 show();
             }
         });
         ((LinearLayout.LayoutParams) turn.getLayoutParams()).setMarginStart(Ui.dp(this, 16));
         panes[0].addView(turn);
+        approve = Ui.button(this, "אישור הגישה", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                check(true);
+            }
+        });
+        ((LinearLayout.LayoutParams) approve.getLayoutParams()).setMarginStart(Ui.dp(this, 16));
+        ((LinearLayout.LayoutParams) approve.getLayoutParams()).bottomMargin = Ui.dp(this, 10);
+        panes[0].addView(approve, panes[0].indexOfChild(turn));
         code = new ImageView(this);
         code.setBackground(Ui.shape(this, Color.WHITE, 24));
         int inside = Ui.dp(this, 10);
@@ -70,6 +85,7 @@ public final class PhoneActivity extends Activity {
     protected void onResume() {
         super.onResume();
         PhoneService.startIfOn(this);
+        check(false);
         refresh.run();
     }
 
@@ -79,16 +95,60 @@ public final class PhoneActivity extends Activity {
         super.onPause();
     }
 
+    /** The presses go through the access that the setup asks for. @param ask what is missing, now */
+    private void check(final boolean ask) {
+        if (!PhoneService.isTurnedOn(this)) {
+            return;
+        }
+        final TvLink link = TvLink.get(this);
+        link.isOpen(new TvLink.Callback() {
+            @Override
+            public void done(String closed) {
+                if (isDestroyed()) {
+                    return;
+                }
+                if (closed != null) {
+                    approved = false;
+                    show();
+                    if (ask && !isDebuggingOn()) {
+                        startActivity(new Intent(PhoneActivity.this, SetupActivity.class)
+                                .putExtra(SetupActivity.EXTRA_ASKED, true));
+                    }
+                    return;
+                }
+                link.hello(ask, new TvLink.Callback() {
+                    @Override
+                    public void done(String error) {
+                        approved = error == null;
+                        if (!isDestroyed()) {
+                            show();
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private boolean isDebuggingOn() {
+        return Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+    }
+
     private void show() {
         boolean on = PhoneService.isTurnedOn(this);
         Inet4Address address = PhoneName.homeAddress();
-        String link = !on || address == null || !PhoneService.isServing() ? null
+        boolean refused = on && Boolean.FALSE.equals(approved);
+        String link = !on || refused || address == null || !PhoneService.isServing() ? null
                 : "http://" + address.getHostAddress() + ":" + PhoneServer.PORT + "/?k=" + PhoneService.secret(this);
         turn.setText(on ? "כיבוי וניתוק הטלפונים" : "הדלקת השלט בנייד");
         if (!on) {
             words.setText("הטלפון יכול להחליף את השלט: חיצים, עוצמת קול, הקלדה ופתיחת אפליקציות.\n\n"
                     + "הכול נשאר ברשת הביתית. כשהשלט בנייד דלוק, המכשיר נשאר זמין לטלפון גם במצב שינה, "
                     + "וזה צורך מעט יותר חשמל.");
+        } else if (refused) {
+            waited = 0;
+            words.setText(!isDebuggingOn() ? "כדי שהטלפון ישלוט בטלוויזיה צריך להפעיל פעם אחת את הגישה למכשיר. לחץ על ״אישור הגישה״ ופעל לפי ההסבר."
+                    : "צריך אישור אחד על המסך. לחץ על ״אישור הגישה״. כשתופיע שאלה של Android, סמן ״אפשר תמיד״ ולחץ ״אישור״.\n\n"
+                    + "אם שום שאלה לא מופיעה, המכשיר הזה לא מאפשר את הגישה, והשלט בנייד לא יכול לעבוד בו.");
         } else if (address == null) {
             words.setText("המכשיר לא מחובר לרשת. חבר אותו ל-Wi-Fi של הבית.");
         } else if (link != null) {
@@ -96,10 +156,11 @@ public final class PhoneActivity extends Activity {
             words.setText("1. חבר את הטלפון ל-Wi-Fi של הבית.\n"
                     + "2. סרוק את הקוד עם המצלמה ולחץ על הקישור.\n"
                     + "3. בטלפון יופיע הסבר איך להוסיף סמל למסך הבית. מאז השלט נפתח ממנו כמו אפליקציה.\n\n"
-                    + "מי שסורק את הקוד יכול לשלוט בטלוויזיה.");
+                    + "זה הכול. כל מי שברשת הביתית יכול לסרוק את הקוד ולהשתמש בשלט.");
         } else {
             words.setText(waited++ < PATIENCE ? "רק רגע." : "השלט לא הצליח לעלות. כבה אותו, הדלק שוב, ואם זה לא עוזר הפעל מחדש את המכשיר.");
         }
+        approve.setVisibility(refused ? View.VISIBLE : View.GONE);
         code.setVisibility(link == null ? View.INVISIBLE : View.VISIBLE);
         if (link != null && !link.equals(shown)) {
             BitmapDrawable drawable = new BitmapDrawable(getResources(), draw(link));

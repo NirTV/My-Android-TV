@@ -134,17 +134,7 @@ header button.pressed, .row button.pressed, #volume button.pressed { background-
 .page ol { padding: 0 1.4em 0 0; display: grid; gap: 12px; font-size: 1.05rem }
 .page li::marker { color: var(--light); font-weight: 500 }
 .page li svg { display: inline-block; vertical-align: -5px; width: 22px; height: 22px; color: var(--light) }
-.main { height: 56px; border-radius: 18px; font-weight: 500; color: var(--void); background: var(--light) }
-.main:disabled { opacity: .4 }
 .quiet { min-height: 48px; color: var(--dim) }
-#enter { display: grid; gap: 12px }
-#code {
-  width: 100%; height: 64px; border: 0; border-radius: 18px; text-align: center; letter-spacing: .3em; text-indent: .3em;
-  font: 500 1.7rem "Google Sans", sans-serif; color: var(--text); background: #16203c; box-shadow: inset 0 0 0 1px var(--edge);
-  -webkit-user-select: text; user-select: text; -webkit-appearance: none;
-}
-#wrong { color: var(--text) }
-#wrong:empty { display: none }
 
 @media (max-height: 640px) {
   .row button { height: 54px }

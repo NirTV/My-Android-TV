@@ -16,7 +16,6 @@ public final class NoticesActivity extends Activity {
         {"Google Sans", "גופן האותיות.\n\u200eSIL Open Font License 1.1"},
         {"Material Icons", "הסמלים, של Google.\n\u200eApache License 2.0"},
         {"QR Code generator", "הקוד לסריקה עם הטלפון.\n\u200eMIT License. Copyright (c) Project Nayuki"},
-        {"androidtvremote2", "השפה של שירות השלט, שלפיה נכתב השלט בנייד.\n\u200eApache License 2.0. tronikos"},
         {"Open-Meteo", "מזג האוויר.\n\u200eopen-meteo.com, CC BY 4.0"},
         {"TVmaze", "פרקים חדשים.\n\u200etvmaze.com, CC BY-SA 4.0"},
         {"TheSportsDB", "אירועי ספורט.\n\u200ethesportsdb.com"},

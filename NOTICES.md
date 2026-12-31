@@ -12,7 +12,6 @@ The app's own code is under GPL-3.0-or-later. These parts keep their own terms.
 ## Protocol notes
 
 - **mqtt-hisensetv**, https://github.com/Krazy998/mqtt-hisensetv: Copyright (c) 2019 Krazy998, MIT.
-- **androidtvremote2**, https://github.com/tronikos/androidtvremote2: the phone remote follows its protocol. Apache License 2.0, in `Apache-2.0.txt`.
 
 ## Data shown when a widget is on
 

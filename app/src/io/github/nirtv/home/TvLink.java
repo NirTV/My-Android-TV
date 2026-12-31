@@ -339,7 +339,7 @@ final class TvLink {
         return String.valueOf(e.getMessage());
     }
 
-    private AdbKey key() throws GeneralSecurityException {
+    AdbKey key() throws GeneralSecurityException {
         SharedPreferences prefs = context.getSharedPreferences("adb", Context.MODE_PRIVATE);
         String saved = prefs.getString("key", null);
         if (saved != null) {

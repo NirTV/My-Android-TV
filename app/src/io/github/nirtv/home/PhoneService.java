@@ -6,6 +6,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -17,7 +19,9 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Base64;
 import android.util.Log;
@@ -26,6 +30,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.ConnectException;
 import java.net.Inet4Address;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -38,7 +43,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The remote on the phone: gives the phone its page, and passes its presses to {@link GoogleRemote}. It runs only
+ * The remote on the phone: gives the phone its page, and passes its presses to {@link PhoneLink}. It runs only
  * after the person turned it on in {@link PhoneActivity}, and answers only the home network.
  */
 public final class PhoneService extends Service implements PhoneTv {
@@ -47,8 +52,11 @@ public final class PhoneService extends Service implements PhoneTv {
     private static final int NOTIFICATION = 7;
     private static final int KEY_HOME = 3;
     private static final int KEY_CENTER = 23;
-    private static final long HOLD_MS = 700;
     private static final int KEY_POWER = 26;
+    private static final int KEY_WAKE = 224;
+    private static final int KEY_PASTE = 279;
+    /** Until the app has read what was pasted. */
+    private static final long PASTED_MS = 1500;
     private static final int ICON_PX = 128;
     private static final Map<String, Integer> KEYS = new HashMap<>();
 
@@ -65,14 +73,13 @@ public final class PhoneService extends Service implements PhoneTv {
         KEYS.put("mute", 164);
     }
 
-    private static final String NOT_PAIRED = "צריך לחבר שוב את השלט לטלוויזיה.";
-    private static final String NO_SERVICE = "במכשיר הזה לא פועל שירות השלט של Google, ולכן השלט בנייד לא יכול לעבוד בו.";
+    private static final String NOT_APPROVED = "חסר אישור בטלוויזיה. במסך הבית של NirTV לחץ על סמל הטלפון ועל ״אישור הגישה״.";
     private static final String NO_ANSWER = "הטלוויזיה לא ענתה. נסה שוב.";
 
     /** Serving phones right now. */
     private static volatile boolean serving;
 
-    private GoogleRemote remote;
+    private PhoneLink remote;
     private PhoneServer server;
     private PhoneName name;
     private PowerManager.WakeLock awake;
@@ -137,17 +144,6 @@ public final class PhoneService extends Service implements PhoneTv {
         return name;
     }
 
-    private static PhoneKeys keys(Context context) throws GeneralSecurityException {
-        SharedPreferences prefs = prefs(context);
-        String saved = prefs.getString("keys", null);
-        if (saved != null) {
-            return PhoneKeys.load(saved);
-        }
-        PhoneKeys keys = PhoneKeys.generate();
-        prefs.edit().putString("keys", keys.save()).commit();
-        return keys;
-    }
-
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("phone", Context.MODE_PRIVATE);
     }
@@ -167,21 +163,10 @@ public final class PhoneService extends Service implements PhoneTv {
             stopSelf();
             return;
         }
+        // Left by 1.0-beta3.
+        prefs(this).edit().remove("keys").remove("service").apply();
         try {
-            remote = new GoogleRemote("127.0.0.1", GoogleRemote.PORT, GoogleRemote.PAIRING_PORT, keys(this),
-                    new GoogleRemote.Store() {
-                        @Override
-                        public byte[] service() {
-                            String saved = prefs(PhoneService.this).getString("service", null);
-                            return saved == null ? null : Base64.decode(saved, Base64.NO_WRAP);
-                        }
-
-                        @Override
-                        public void service(byte[] certificate) {
-                            prefs(PhoneService.this).edit().putString("service", certificate == null ? null
-                                    : Base64.encodeToString(certificate, Base64.NO_WRAP)).apply();
-                        }
-                    });
+            remote = new PhoneLink(TvLink.get(this).key(), getPackageCodePath());
             server = new PhoneServer(this, secret(this), PhoneServer.PORT);
         } catch (IOException | GeneralSecurityException e) {
             Log.w(TAG, "phone: " + e);
@@ -245,7 +230,7 @@ public final class PhoneService extends Service implements PhoneTv {
             multicast.release();
             awake.release();
         }
-        final GoogleRemote open = remote;
+        final PhoneLink open = remote;
         if (open != null) {
             // Closing says goodbye over the network, which the main thread may not do.
             new Thread(new Runnable() {
@@ -280,22 +265,16 @@ public final class PhoneService extends Service implements PhoneTv {
     }
 
     @Override
-    public boolean isPaired() {
-        return remote.isPaired();
+    public void warm() {
+        remote.warm();
     }
 
-    private interface Work {
-        void run() throws IOException;
-    }
-
-    private static String attempt(Work work) {
+    private String send(String line) {
         try {
-            work.run();
+            remote.send(line);
             return null;
-        } catch (GoogleRemote.NotPairedException e) {
-            return NOT_PAIRED;
-        } catch (ConnectException e) {
-            return NO_SERVICE;
+        } catch (AdbClient.NotApprovedException | ConnectException e) {
+            return NOT_APPROVED;
         } catch (IOException e) {
             Log.w(TAG, "phone: " + e);
             return NO_ANSWER;
@@ -303,32 +282,10 @@ public final class PhoneService extends Service implements PhoneTv {
     }
 
     @Override
-    public String startPairing() {
-        wake();
-        return attempt(new Work() {
-            @Override
-            public void run() throws IOException {
-                remote.startPairing("NirTV");
-            }
-        });
-    }
-
-    @Override
-    public String finishPairing(final String code) {
-        final boolean[] right = new boolean[1];
-        String problem = attempt(new Work() {
-            @Override
-            public void run() throws IOException {
-                right[0] = remote.finishPairing(code);
-            }
-        });
-        return problem != null || right[0] ? problem : "זה לא הקוד שבטלוויזיה.";
-    }
-
-    @Override
     public String press(final String key) {
         if (!isOn()) {
             wake();
+            send("key " + KEY_WAKE);
             return null;
         }
         if (key.equals("home") && HomeWatch.isHome(this)) {
@@ -340,16 +297,7 @@ public final class PhoneService extends Service implements PhoneTv {
         if (code == null && !key.equals("hold")) {
             return "הכפתור הזה לא מוכר.";
         }
-        return attempt(new Work() {
-            @Override
-            public void run() throws IOException {
-                if (code == null) {
-                    remote.hold(KEY_CENTER, HOLD_MS);
-                } else {
-                    remote.press(code);
-                }
-            }
-        });
+        return send(code == null ? "hold " + KEY_CENTER : "key " + code);
     }
 
     @SuppressWarnings("deprecation") // Nothing else turns a screen on without a window.
@@ -363,12 +311,22 @@ public final class PhoneService extends Service implements PhoneTv {
         if (text.isEmpty()) {
             return null;
         }
-        return attempt(new Work() {
-            @Override
-            public void run() throws IOException {
-                remote.type(text);
-            }
-        });
+        if (text.matches("[ -~]+")) {
+            return send("text " + Base64.encodeToString(text.getBytes(StandardCharsets.US_ASCII), Base64.NO_WRAP));
+        }
+        // There are no keys for other letters, but a text field takes them all from the clipboard.
+        final ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+        clipboard.setPrimaryClip(ClipData.newPlainText("", text));
+        String problem = send("key " + KEY_PASTE);
+        if (Build.VERSION.SDK_INT >= 28) {
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    clipboard.clearPrimaryClip();
+                }
+            }, PASTED_MS);
+        }
+        return problem;
     }
 
     @Override
@@ -384,12 +342,7 @@ public final class PhoneService extends Service implements PhoneTv {
             HomeWatch.opened(this, intent);
             return null;
         }
-        return attempt(new Work() {
-            @Override
-            public void run() throws IOException {
-                remote.open(app);
-            }
-        });
+        return send("start " + intent.getComponent().flattenToString());
     }
 
     @Override

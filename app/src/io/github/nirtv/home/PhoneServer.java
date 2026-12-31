@@ -197,7 +197,8 @@ final class PhoneServer implements Closeable {
         String body = new String(r.body, StandardCharsets.UTF_8);
         switch (r.method + " " + r.path) {
             case "GET /api/state":
-                return json(new JSONObject().put("on", tv.isOn()).put("paired", tv.isPaired()).put("address", tv.address()));
+                tv.warm();
+                return json(new JSONObject().put("on", tv.isOn()).put("address", tv.address()));
             case "GET /api/apps":
                 JSONArray apps = new JSONArray();
                 for (PhoneTv.App app : tv.apps()) {
@@ -219,10 +220,6 @@ final class PhoneServer implements Closeable {
                 return answer(tv.open(body));
             case "POST /api/text":
                 return answer(tv.type(body));
-            case "POST /api/pair":
-                return answer(tv.startPairing());
-            case "POST /api/code":
-                return answer(tv.finishPairing(body));
             default:
                 return text(404, "path");
         }

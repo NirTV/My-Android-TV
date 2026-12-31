@@ -22,7 +22,7 @@ async function ask(where, path, options, ms) {
 async function call(path, body) {
   const options = { headers: { 'X-Key': key } };
   if (body !== undefined) Object.assign(options, { method: 'POST', body });
-  const ms = ['key', 'pair', 'code'].includes(path) ? 15000 : 5000;
+  const ms = ['key', 'open', 'text'].includes(path) ? 15000 : 5000;
   let reply;
   try {
     reply = await ask(base, path, options, ms);
@@ -52,10 +52,8 @@ function say(text, problem, ms) {
 const OFFLINE = 'אין קשר למכשיר. אולי הוא במצב שינה, או שהטלפון לא ב-Wi-Fi של הבית.';
 const offline = () => say(OFFLINE, true);
 
-/* Google's service on the TV may have forgotten us, and then the way back is a new code. */
 async function refused(reply) {
-  say(await reply.text(), true, 6000);
-  if (!(await (await call('state')).json()).paired) openPairing();
+  say(await reply.text(), true, 9000);
 }
 
 /* Presses go out one at a time, so that they arrive in order. */
@@ -220,60 +218,6 @@ $('typing').addEventListener('submit', async event => {
   }
 });
 
-/* Connecting to the TV, once. */
-const code = $('code');
-function openPairing() {
-  closeTyping();
-  $('enter').hidden = true;
-  $('show').hidden = false;
-  $('wrong').textContent = '';
-  $('pairing').hidden = false;
-}
-async function askForCode() {
-  code.value = '';
-  $('pair').disabled = true;
-  $('show').hidden = true;
-  $('enter').hidden = false;
-  $('wrong').textContent = '';
-  /* iPhones open the keyboard only during the tap itself, so before the TV has answered. */
-  code.focus();
-  try {
-    const reply = await call('pair', '');
-    if (reply.ok) return;
-    openPairing();
-    $('wrong').textContent = await reply.text();
-  } catch {
-    openPairing();
-    $('wrong').textContent = OFFLINE;
-  }
-}
-$('show').addEventListener('click', askForCode);
-$('again').addEventListener('click', askForCode);
-code.addEventListener('input', () => {
-  code.value = code.value.toUpperCase().replace(/[^0-9A-F]/g, '');
-  $('pair').disabled = code.value.length !== 6;
-});
-$('pairing').addEventListener('submit', async event => {
-  event.preventDefault();
-  if ($('pair').disabled) return;
-  $('pair').disabled = true;
-  try {
-    const reply = await call('code', code.value);
-    if (reply.ok) {
-      code.blur();
-      $('pairing').hidden = true;
-      say('השלט מחובר.', false, 3000);
-    } else {
-      const why = await reply.text();
-      openPairing();
-      $('wrong').textContent = `${why} הצג קוד חדש ונסה שוב.`;
-    }
-  } catch {
-    $('wrong').textContent = OFFLINE;
-    $('pair').disabled = false;
-  }
-});
-
 /* Apps on the box. The ones opened most from this phone come first. */
 function counts() {
   try { return JSON.parse(localStorage.getItem('opened')) || {}; } catch { return {}; }
@@ -330,7 +274,6 @@ async function refresh() {
     const state = await reply.json();
     if (state.address) localStorage.setItem('address', `http://${state.address}:${location.port}`);
     say(state.on ? '' : 'הטלוויזיה כבויה. לחיצה על כל כפתור מדליקה אותה.');
-    if (!state.paired) openPairing();
     await loadApps();
   } catch {
     offline();
