@@ -120,7 +120,7 @@ public final class PhoneMain {
 
     private static void start(String component) throws Exception {
         int exit = new ProcessBuilder("am", "start", "--user", "0", "-a", "android.intent.action.MAIN",
-                "-c", "android.intent.category.LEANBACK_LAUNCHER", "-n", component)
+                "-n", component)
                 .redirectErrorStream(true).redirectOutput(new File("/dev/null")).start().waitFor();
         if (exit != 0) {
             throw new IllegalStateException("am start: " + exit);

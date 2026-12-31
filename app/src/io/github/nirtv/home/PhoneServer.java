@@ -199,6 +199,8 @@ final class PhoneServer implements Closeable {
             case "GET /api/state":
                 tv.warm();
                 return json(new JSONObject().put("on", tv.isOn()).put("address", tv.address()));
+            case "GET /api/changes":
+                return text(200, String.valueOf(tv.changes()));
             case "GET /api/apps":
                 JSONArray apps = new JSONArray();
                 for (PhoneTv.App app : tv.apps()) {

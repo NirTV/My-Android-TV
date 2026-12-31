@@ -266,7 +266,8 @@ final class Apps {
         return home;
     }
 
-    private List<App> visible() {
+    /** What the home screen shows, without icons. */
+    List<App> visible() {
         // Reading an app's name opens its files, so only the chosen ones are read.
         Map<String, ActivityInfo> installed = openable();
         List<App> visible = new ArrayList<>();

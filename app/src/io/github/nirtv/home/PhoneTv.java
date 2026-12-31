@@ -30,7 +30,11 @@ interface PhoneTv {
 
     String type(String text);
 
+    /** The apps that the home screen shows, in its order. */
     App[] apps();
+
+    /** Another number whenever {@link #apps} may give something else. */
+    long changes();
 
     /** @return a PNG, or null when there is no such app */
     byte[] icon(String app);

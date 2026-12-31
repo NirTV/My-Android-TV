@@ -218,14 +218,15 @@ $('typing').addEventListener('submit', async event => {
   }
 });
 
-/* Apps on the box. The ones opened most from this phone come first. */
-function counts() {
-  try { return JSON.parse(localStorage.getItem('opened')) || {}; } catch { return {}; }
-}
+/* The apps on the TV's home screen, in its order. */
+let shown = '';
 async function loadApps() {
-  const { apps } = await (await call('apps')).json();
-  const opened = counts();
-  apps.sort((a, b) => (opened[b.id] || 0) - (opened[a.id] || 0));
+  const reply = await call('apps');
+  if (!reply.ok) return;
+  const { apps } = await reply.json();
+  const now = base + JSON.stringify(apps);
+  if (now === shown) return;
+  shown = now;
   $('apps').replaceChildren(...apps.map(app => {
     const button = document.createElement('button');
     const image = document.createElement('img');
@@ -242,9 +243,6 @@ async function loadApps() {
         const reply = await call('open', app.id);
         if (!reply.ok) return await refused(reply);
         say(`פותח את ${app.name}`, false, 2500);
-        const now = counts();
-        now[app.id] = (now[app.id] || 0) + 1;
-        localStorage.setItem('opened', JSON.stringify(now));
       } catch {
         offline();
       }
@@ -267,6 +265,23 @@ async function moveToName() {
   }
 }
 
+/* Follows the home screen while the remote is open: an app that leaves it there leaves here too. */
+const LOOK_MS = 2000;
+let changes = '';
+async function follow() {
+  if (!document.hidden) {
+    try {
+      const reply = await call('changes');
+      const now = reply.ok ? await reply.text() : changes;
+      if (now !== changes) {
+        await loadApps();
+        changes = now;
+      }
+    } catch { /* The next press says that the TV does not answer. */ }
+  }
+  setTimeout(follow, LOOK_MS);
+}
+
 async function refresh() {
   try {
     const reply = await call('state');
@@ -280,6 +295,8 @@ async function refresh() {
   }
 }
 
+/* Two fingers would enlarge the page and push the buttons off the screen. iPhones ask only here. */
+document.addEventListener('gesturestart', event => event.preventDefault());
 document.addEventListener('contextmenu', event => event.preventDefault());
 if (!key) {
   $('blocked').hidden = false;
@@ -287,7 +304,7 @@ if (!key) {
   moveToName().then(moved => {
     if (moved) return;
     $('install').hidden = standalone || !iPhone;
-    refresh();
+    refresh().then(follow);
   });
   $('skip').addEventListener('click', () => { $('install').hidden = true; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

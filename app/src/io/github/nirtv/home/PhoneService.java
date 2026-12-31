@@ -13,7 +13,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -34,13 +33,15 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The remote on the phone: gives the phone its page, and passes its presses to {@link PhoneLink}. It runs only
@@ -57,6 +58,7 @@ public final class PhoneService extends Service implements PhoneTv {
     private static final int KEY_PASTE = 279;
     /** Until the app has read what was pasted. */
     private static final long PASTED_MS = 1500;
+    private static final long LOOK_MS = 4000;
     private static final int ICON_PX = 128;
     private static final Map<String, Integer> KEYS = new HashMap<>();
 
@@ -85,6 +87,17 @@ public final class PhoneService extends Service implements PhoneTv {
     private PowerManager.WakeLock awake;
     private WifiManager.MulticastLock multicast;
     private BroadcastReceiver sleep;
+    private BroadcastReceiver installs;
+    /** Grows whenever the home screen may show other apps. Begins with the time, so that a phone sees a restart too. */
+    private final AtomicLong changes = new AtomicLong(System.currentTimeMillis());
+    /** Kept here, because the preferences would let go of it. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener choice =
+            new SharedPreferences.OnSharedPreferenceChangeListener() {
+                @Override
+                public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+                    changes.incrementAndGet();
+                }
+            };
 
     static boolean isServing() {
         return serving;
@@ -188,6 +201,18 @@ public final class PhoneService extends Service implements PhoneTv {
             }
         };
         Ui.listen(this, sleep, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        installs = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                changes.incrementAndGet();
+            }
+        };
+        IntentFilter packages = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+        packages.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        packages.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        packages.addDataScheme("package");
+        Ui.listen(this, installs, packages);
+        getSharedPreferences("home", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(choice);
         stayReachable();
         serving = true;
     }
@@ -219,6 +244,8 @@ public final class PhoneService extends Service implements PhoneTv {
         serving = false;
         if (sleep != null) {
             unregisterReceiver(sleep);
+            unregisterReceiver(installs);
+            getSharedPreferences("home", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(choice);
         }
         if (server != null) {
             server.close();
@@ -329,16 +356,43 @@ public final class PhoneService extends Service implements PhoneTv {
         return problem;
     }
 
+    /** The apps on the home screen that are installed, in its order. Only the main thread changes what it shows. */
+    private List<Apps.App> shown() {
+        FutureTask<List<Apps.App>> look = new FutureTask<>(new Callable<List<Apps.App>>() {
+            @Override
+            public List<Apps.App> call() {
+                List<Apps.App> shown = new ArrayList<>();
+                for (Apps.App app : new Apps(PhoneService.this).visible()) {
+                    if (app.installed) {
+                        shown.add(app);
+                    }
+                }
+                return shown;
+            }
+        });
+        new Handler(Looper.getMainLooper()).post(look);
+        try {
+            return look.get(LOOK_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Override
-    public String open(final String app) {
-        Intent intent = getPackageManager().getLeanbackLaunchIntentForPackage(app);
+    public String open(String id) {
+        Intent intent = null;
+        for (Apps.App app : shown()) {
+            if (app.packageName.equals(id)) {
+                intent = app.openIntent();
+            }
+        }
         if (intent == null) {
-            return "האפליקציה לא נמצאת בטלוויזיה.";
+            return "האפליקציה כבר לא במסך הבית.";
         }
         wake();
         if (HomeWatch.isHome(this)) {
             // Only the home screen may open others while it does not show.
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            startActivity(intent);
             HomeWatch.opened(this, intent);
             return null;
         }
@@ -346,23 +400,16 @@ public final class PhoneService extends Service implements PhoneTv {
     }
 
     @Override
+    public long changes() {
+        return changes.get();
+    }
+
+    @Override
     public App[] apps() {
-        PackageManager packages = getPackageManager();
         List<App> apps = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        for (ResolveInfo info : packages.queryIntentActivities(
-                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0)) {
-            String id = info.activityInfo.packageName;
-            if (!id.equals(getPackageName()) && seen.add(id)) {
-                apps.add(new App(id, String.valueOf(info.loadLabel(packages))));
-            }
+        for (Apps.App app : shown()) {
+            apps.add(new App(app.packageName, app.label));
         }
-        Collections.sort(apps, new Comparator<App>() {
-            @Override
-            public int compare(App a, App b) {
-                return a.name.compareToIgnoreCase(b.name);
-            }
-        });
         return apps.toArray(new App[0]);
     }
 
